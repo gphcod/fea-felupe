@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 
+import sys
 from warnings import warn
 
 import numpy as np
@@ -551,12 +552,21 @@ class RegionBoundary(Region):
                 # A face is kept only when ALL its points are in the mask, so a mask
                 # narrower than one face (e.g. a contact width below the element size)
                 # selects no face, and a load on this region is zero.
+                # point the warning at the line which creates the region, i.e. skip
+                # the constructors of this class and of its subclasses (templates)
+                stacklevel, frame = 1, sys._getframe()
+                while (
+                    frame.f_back is not None
+                    and frame.f_code.co_name == "__init__"
+                    and frame.f_locals.get("self") is self
+                ):
+                    stacklevel, frame = stacklevel + 1, frame.f_back
                 warn(
                     "RegionBoundary: the point mask selects %d point(s) but no complete "
                     "boundary face (a face is kept only when all of its points are in "
                     "the mask); a load on this region applies nothing. Widen the mask or "
                     "put a mesh line at its edge." % len(point_selection),
-                    stacklevel=2,
+                    stacklevel=stacklevel,
                 )
 
         # get cell-faces and cells on boundary (unique cell-faces with one count)

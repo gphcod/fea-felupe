@@ -251,9 +251,18 @@ def test_region_boundary_mask_without_a_face_warns():
     x, y = mesh.points.T
     narrow = np.isclose(y, 1.0) & (np.abs(x - 0.5) < 0.04)
     assert narrow.sum() == 1
-    with pytest.warns(UserWarning, match="no complete"):
+    with pytest.warns(UserWarning, match="no complete") as record:
         region = fem.RegionQuadBoundary(mesh, mask=narrow)
     assert region.mesh.ncells == 0
+
+    # the warning points at the line which creates the region, for a template (a
+    # subclass) and for the base class
+    assert record[0].filename == __file__
+    with pytest.warns(UserWarning, match="no complete") as record:
+        fem.RegionBoundary(
+            mesh, fem.Quad(), fem.GaussLegendreBoundary(order=1, dim=2), mask=narrow
+        )
+    assert record[0].filename == __file__
 
     # a mask holding one whole face does not warn
     import warnings
