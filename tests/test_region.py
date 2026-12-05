@@ -55,8 +55,10 @@ def test_region():
     r = fem.RegionHexahedron(mesh)
     r = fem.RegionHexahedronBoundary(mesh)
     r = fem.RegionHexahedronBoundary(mesh, only_surface=False)
-    r = fem.RegionHexahedronBoundary(mesh, mask=[0, 3])
-    r = fem.RegionHexahedronBoundary(mesh, only_surface=False, mask=[0, 3])
+    with pytest.warns(UserWarning, match="no complete"):  # two points are no face
+        r = fem.RegionHexahedronBoundary(mesh, mask=[0, 3])
+    with pytest.warns(UserWarning, match="no complete"):
+        r = fem.RegionHexahedronBoundary(mesh, only_surface=False, mask=[0, 3])
 
     m = r.mesh_faces()
 
@@ -242,8 +244,30 @@ def test_region_boundary_reload():
     assert np.allclose(force(region), reference)
 
 
+def test_region_boundary_mask_without_a_face_warns():
+    # a point mask narrower than one face (here a single point on the top edge) selects
+    # no face
+    mesh = fem.Rectangle(n=11)
+    x, y = mesh.points.T
+    narrow = np.isclose(y, 1.0) & (np.abs(x - 0.5) < 0.04)
+    assert narrow.sum() == 1
+    with pytest.warns(UserWarning, match="no complete"):
+        region = fem.RegionQuadBoundary(mesh, mask=narrow)
+    assert region.mesh.ncells == 0
+
+    # a mask holding one whole face does not warn
+    import warnings
+
+    one_face = np.isclose(y, 1.0) & (np.abs(x - 0.55) < 0.06)
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        region = fem.RegionQuadBoundary(mesh, mask=one_face)
+    assert region.mesh.ncells == 1
+
+
 if __name__ == "__main__":
     test_region()
     test_region_negative_volumes_cells()
     test_container_warning()
     test_region_boundary_reload()
+    test_region_boundary_mask_without_a_face_warns()

@@ -5,6 +5,7 @@ All notable changes to this project, starting from the latest release, will be d
 
 ### Fixed
 - Don't pass `mu=0`, the default parameter of `neo_hooke()`, to other materials of `Hyperelastic(ogden_roxburgh, material=...)`. The parameters of the chosen material have to be given. Before, materials without a parameter `mu`, e.g. `mooney_rivlin()` or `yeoh()`, raised a `TypeError` (#1302).
+- Warn if the point-mask of a `RegionBoundary` selects no complete face and raise a `ValueError` for a `SolidBodyPressure` on a boundary region without faces. A face is kept only if all of its points are in the mask, i.e. a mask narrower than one face, e.g. a contact width of 0.2 mm on hexahedrons with an edge length of 0.5 mm, gave an empty region and a pressure on it silently applied nothing.
 
 ## [12.1.2] - 2026-11-26
 

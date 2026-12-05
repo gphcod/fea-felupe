@@ -1464,6 +1464,18 @@ def test_timestep_position():
         assert np.allclose(evaluate(position)[0], first)
 
 
+def test_solidbody_pressure_on_an_empty_region_raises():
+    mesh = fem.Rectangle(n=11)
+    x, y = mesh.points.T
+    with pytest.warns(UserWarning):
+        region = fem.RegionQuadBoundary(
+            mesh, mask=np.isclose(y, 1.0) & (np.abs(x - 0.5) < 0.04)
+        )
+    field = fem.FieldContainer([fem.Field(region, dim=2)])
+    with pytest.raises(ValueError, match="no faces"):
+        fem.SolidBodyPressure(field, pressure=1.0)
+
+
 if __name__ == "__main__":
     test_simple()
     test_solidbody()
@@ -1499,3 +1511,4 @@ if __name__ == "__main__":
     test_newton_custom_check()
     test_timestep()
     test_timestep_position()
+    test_solidbody_pressure_on_an_empty_region_raises()

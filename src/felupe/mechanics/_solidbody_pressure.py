@@ -64,6 +64,12 @@ class SolidBodyPressure:
 
     def __init__(self, field, pressure=None):
         self.field = field
+        if self.field.region.mesh.ncells == 0:
+            raise ValueError(
+                "SolidBodyPressure on a boundary region with no faces: the pressure "
+                "would apply nothing. Its mask selected no complete face (a mask "
+                "narrower than one face selects none)."
+            )
         self._normals = self.field.region.normals
 
         self.results = Results()

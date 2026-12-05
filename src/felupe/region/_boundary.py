@@ -1,5 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 
+from warnings import warn
+
 import numpy as np
 
 from ..math import cross
@@ -545,6 +547,17 @@ class RegionBoundary(Region):
                     axis=1,
                 )
             ]
+            if len(self._selection) == 0:
+                # A face is kept only when ALL its points are in the mask, so a mask
+                # narrower than one face (e.g. a contact width below the element size)
+                # selects no face, and a load on this region is zero.
+                warn(
+                    "RegionBoundary: the point mask selects %d point(s) but no complete "
+                    "boundary face (a face is kept only when all of its points are in "
+                    "the mask); a load on this region applies nothing. Widen the mask or "
+                    "put a mesh line at its edge." % len(point_selection),
+                    stacklevel=2,
+                )
 
         # get cell-faces and cells on boundary (unique cell-faces with one count)
         cells_on_boundary = cells[self._selection]
